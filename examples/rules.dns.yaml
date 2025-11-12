@@ -1,0 +1,38 @@
+default: accept
+rules:
+  - note: 'DROP запросы с доменами, оканчивающимися на .zip'
+    when:
+      proto: dns
+      direction: outbound
+      l4.proto: udp
+      l4.dport: 53
+      dns.is_response: false
+      dns.qname: '/\.zip\.?$/'
+    action: drop
+
+  - note: 'DROP ANY-запросы'
+    when:
+      proto: dns
+      dns.qtype: 255
+    action: drop
+
+  - note: 'ACCEPT ответы от известных DNS'
+    when:
+      proto: dns
+      direction: inbound
+      l4.sport: 53
+      l3.src: ['8.8.8.8', '1.1.1.1']
+    action: accept
+
+  - note: 'DROP при выставленном CD (Checking Disabled) бите'
+    when:
+      proto: dns
+      dns.cd: true
+    action: drop
+
+  - note: 'DROP TCP DNS запросы (только UDP разрешён)'
+    when:
+      proto: dns
+      l4.proto: tcp
+      l4.dport: 53
+    action: drop
